@@ -1,0 +1,42 @@
+# HiQPdf Next: agent skills
+
+> API rules, facts and code samples for .NET applications that use HiQPdf Next to convert HTML and Office documents to PDF, to create, edit, sign and read PDF documents, and for applications that move to it from HiQPdf Classic or wkhtmltopdf. The complete text in one file: llms-full.txt
+
+- AGENTS.md: the rules and the main API facts
+- skills/hiqpdf-next-html-to-pdf/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-page-setup/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-rendering-modes/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-html-loading/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-untrusted-html/SKILL.md
+- skills/hiqpdf-next-headers-footers/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-bookmarks-and-toc/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-html-element-mapping/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-html-to-image/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-document-converters/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-to-markdown/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-create/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-edit/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-inspect/SKILL.md (+ references/api.md)
+- skills/hiqpdf-next-pdf-merge/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-split/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-annotations/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-attachments/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-forms/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-redaction/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-fonts/SKILL.md (+ references/api.md)
+- skills/hiqpdf-next-pdf-standards/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-tagging/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-electronic-invoices/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-security-signatures/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-metadata/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-pdf-processor/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-licensing/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-deployment/SKILL.md (+ references/api.md, examples.md)
+- skills/hiqpdf-next-docker/SKILL.md (+ references/dockerfiles.md, examples.md)
+- skills/hiqpdf-next-azure/SKILL.md (+ references/examples.md)
+- skills/hiqpdf-next-aws/SKILL.md (+ references/examples.md)
+- skills/hiqpdf-next-google-cloud/SKILL.md (+ references/examples.md)
+- skills/hiqpdf-next-kubernetes/SKILL.md (+ references/examples.md)
+- skills/hiqpdf-next-troubleshooting/SKILL.md
+- skills/hiqpdf-classic-to-next-migration/SKILL.md
+- skills/hiqpdf-next-wkhtmltopdf-migration/SKILL.md

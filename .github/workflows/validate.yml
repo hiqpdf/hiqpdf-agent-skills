@@ -1,0 +1,19 @@
+name: validate
+on: [push, pull_request]
+jobs:
+  skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every skill has a name and a description
+        run: |
+          for f in skills/*/SKILL.md; do
+            head -1 "$f" | grep -q '^---$' || { echo "no front matter: $f"; exit 1; }
+            grep -q "^name: $(basename "$(dirname "$f")")$" "$f" || { echo "name does not match the folder: $f"; exit 1; }
+            grep -q '^description: ' "$f" || { echo "no description: $f"; exit 1; }
+          done
+      - name: No serial number in the files
+        run: |
+          if grep -rnE 'SerialNumber\s*=\s*"[A-Za-z0-9+/=-]{16,}"' --include=*.md . | grep -v '"your-serial-number"'; then
+            echo "a serial number seems to be written in the lines above"; exit 1
+          fi

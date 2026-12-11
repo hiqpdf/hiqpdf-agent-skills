@@ -1,0 +1,1102 @@
+# File attachments and embedded files: samples
+
+Every code sample of the documentation topics behind this skill, complete and in the order of the topic.
+
+## Add Attachments to Generated PDF
+
+Topic: https://www.hiqpdf.com/documentation/hiqpdf-next-dotnet/html/add-attachments-to-generated-pdf.htm
+
+### Embed In-Memory Data with FromBytes
+
+```csharp
+byte[] xmlBytes = Encoding.UTF8.GetBytes(BuildSampleXml());
+var xmlAttachment = PdfFileAttachment.FromBytes(xmlBytes, "data.xml");
+xmlAttachment.MimeType = "application/xml";
+xmlAttachment.Description = "Source XML data";
+xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+
+htmlToPdfConverter.Document.AddFileAttachment(xmlAttachment);
+```
+
+### Embed a File from Disk with FromFile
+
+```csharp
+string alphabetFilePath = Path.Combine(GetDemoTextsPath(), "Alphabet.txt");
+var textAttachment = PdfFileAttachment.FromFile(alphabetFilePath);
+textAttachment.MimeType = "text/plain";
+textAttachment.Description = "Sample alphabet text";
+
+htmlToPdfConverter.Document.AddFileAttachment(textAttachment);
+```
+
+### Code Sample - Add Attachments to Generated PDF from HTML
+
+```csharp
+using System.IO;
+using System.Text;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using HiQPdf_Next_AspNetDemo.Models;
+
+using HiQPdf.Next;
+
+namespace HiQPdf_Next_AspNetDemo.Controllers
+{
+    public class AddAttachmentsToGeneratedPdfController : Controller
+    {
+        IWebHostEnvironment m_hostingEnvironment;
+
+        public AddAttachmentsToGeneratedPdfController   (IWebHostEnvironment hostingEnvironment)
+        {
+            m_hostingEnvironment = hostingEnvironment;
+        }
+
+        public IActionResult Index()
+        {
+            var model = SetViewModel();
+
+            return View(model);
+        }
+
+        [HttpPost]
+        public ActionResult ConvertToPdf(AddAttachmentsToGeneratedPdfViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errorMessage = ModelStateHelper.GetModelErrors(ModelState);
+                throw new ValidationException(errorMessage);
+            }
+
+            // Set the serial number received after purchase to use the library in licensed mode; leave it commented for demo mode
+            // Licensing.SerialNumber = "your-serial-number";
+
+            // Create an HTML to PDF converter object with default settings
+            HtmlToPdf htmlToPdfConverter = new HtmlToPdf();
+
+            // Open the Attachments panel on document load
+            htmlToPdfConverter.Document.Viewer.PageMode = PdfPageMode.Attachments;
+
+            // Sets the PDF standard for the generated document
+            // Leave as None to generate a plain PDF without an accessibility structure tree or archival metadata
+            htmlToPdfConverter.Document.PdfStandard = model.PdfStandard;
+
+            // ===== Document-level attachments =====
+            // Attachments added via PdfDocumentOptions.AddFileAttachment appear
+            // in the viewer's Attachments panel (opened with the paperclip icon
+            // in Acrobat's left sidebar).  They have no visible marker on any
+            // page.  Two factory methods cover the common cases: FromBytes for
+            // in-memory data and FromFile for files on disk
+
+            // FromBytes -- embed an in-memory XML invoice
+            byte[] invoiceXmlBytes = Encoding.UTF8.GetBytes(BuildSampleInvoiceXml());
+            var xmlAttachment = PdfFileAttachment.FromBytes(invoiceXmlBytes, "invoice.xml");
+            xmlAttachment.MimeType = "application/xml";
+            xmlAttachment.Description = "Source XML invoice data";
+            xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+            htmlToPdfConverter.Document.AddFileAttachment(xmlAttachment);
+
+            // FromFile -- embed a file from disk
+            string alphabetFilePath = Path.Combine(GetDemoTextsPath(), "Alphabet.txt");
+            var textAttachment = PdfFileAttachment.FromFile(alphabetFilePath);
+            textAttachment.MimeType = "text/plain";
+            textAttachment.Description = "Sample alphabet text";
+            htmlToPdfConverter.Document.AddFileAttachment(textAttachment);
+
+            // convert HTML to PDF
+            byte[] pdfBuffer = null;
+
+            if (model.UrlOrHtmlCode == "ConvertUrl")
+            {
+                // convert URL to a PDF memory buffer
+                string url = model.Url;
+
+                pdfBuffer = htmlToPdfConverter.ConvertUrlToMemory(url);
+            }
+            else
+            {
+                // convert HTML code
+                string htmlCode = model.HtmlCode;
+                string baseUrl = model.BaseUrl;
+
+                // convert HTML code to a PDF memory buffer
+                pdfBuffer = htmlToPdfConverter.ConvertHtmlToMemory(htmlCode, baseUrl);
+            }
+
+            FileResult fileResult = new FileContentResult(pdfBuffer, "application/pdf");
+            fileResult.FileDownloadName = "PdfAttachmentsDemo.pdf";
+
+            return fileResult;
+        }
+
+        private AddAttachmentsToGeneratedPdfViewModel SetViewModel()
+        {
+            var model = new AddAttachmentsToGeneratedPdfViewModel();
+
+            var contentRootPath = Path.Combine(m_hostingEnvironment.ContentRootPath, "wwwroot");
+
+            model.HtmlCode = System.IO.File.ReadAllText(Path.Combine(contentRootPath, "DemoFiles/Html/PDF_Standards.html"));
+
+            return model;
+        }
+
+        // ===== Sample data builders =====
+
+        private static string BuildSampleInvoiceXml()
+        {
+            return
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<Invoice>\n" +
+                "  <InvoiceNumber>2026-0042</InvoiceNumber>\n" +
+                "  <IssueDate>2026-05-18</IssueDate>\n" +
+                "  <Customer>Acme Corporation</Customer>\n" +
+                "  <Items>\n" +
+                "    <Item><Name>Widget</Name><Quantity>10</Quantity><UnitPrice>1.50</UnitPrice></Item>\n" +
+                "    <Item><Name>Gadget</Name><Quantity>5</Quantity><UnitPrice>3.75</UnitPrice></Item>\n" +
+                "    <Item><Name>Sprocket</Name><Quantity>2</Quantity><UnitPrice>12.00</UnitPrice></Item>\n" +
+                "  </Items>\n" +
+                "  <Total>57.75</Total>\n" +
+                "</Invoice>\n";
+        }
+
+        private string GetDemoFilesPath() => m_hostingEnvironment.ContentRootPath + "/wwwroot" + "/DemoFiles/";
+        private string GetDemoTextsPath() => Path.Combine(GetDemoFilesPath(), "Text");
+    }
+}
+```
+
+## Add File Attachments to Existing PDF
+
+Topic: https://www.hiqpdf.com/documentation/hiqpdf-next-dotnet/html/add-file-attachments-to-existing-pdf.htm
+
+### Document-Level Attachments
+
+```csharp
+byte[] xmlBytes = Encoding.UTF8.GetBytes(BuildSampleXml());
+var xmlAttachment = PdfFileAttachment.FromBytes(xmlBytes, "data.xml");
+xmlAttachment.MimeType = "application/xml";
+xmlAttachment.Description = "Source XML data";
+xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+pdfEditor.AddFileAttachment(xmlAttachment);
+```
+
+### Page-Level Annotations
+
+```csharp
+byte[] csvBytes = Encoding.UTF8.GetBytes(BuildSampleCsv());
+var ann = PdfFileAttachmentAnnotation.FromBytes(
+    csvBytes, "inventory.csv", pageNumber: 1, x: 30, y: 200);
+ann.MimeType = "text/csv";
+ann.Description = "Inline CSV inventory data";
+ann.TooltipText = "Click to open inventory.csv";
+ann.Icon = PdfAttachmentIcon.Paperclip;
+// AddToAttachmentsPanel stays at the default false. Adobe Reader picks
+// up the annotation and lists the file in the panel anyway. Setting true
+// would produce a duplicate entry.
+pdfEditor.AddFileAttachmentAnnotation(ann);
+```
+
+### Code Sample - Add File Attachments to Existing PDF
+
+```csharp
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using System.Text;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
+using HiQPdf_Next_AspNetDemo.Models;
+
+using HiQPdf.Next;
+
+namespace HiQPdf_Next_AspNetDemo.Controllers
+{
+    public class AddFileAttachmentsToExistingPdfController : Controller
+    {
+        private const int leftMargin = 36;
+        private const int topMargin = 36;
+        // The content area of the pages inside the demo margins, from the size of the first page of the loaded document
+        private int contentWidth;
+        private int contentHeight;
+
+        private readonly IWebHostEnvironment m_hostingEnvironment;
+
+        public AddFileAttachmentsToExistingPdfController(IWebHostEnvironment hostingEnvironment)
+        {
+            m_hostingEnvironment = hostingEnvironment;
+        }
+
+        public IActionResult Index()
+        {
+            var model = SetViewModel();
+            return View(model);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> EditPdf(AddFileAttachmentsToExistingPdfViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                var errorMessage = ModelStateHelper.GetModelErrors(ModelState);
+                throw new ValidationException(errorMessage);
+            }
+
+            // Set the serial number received after purchase to use the library in licensed mode; leave it commented for demo mode
+            // Licensing.SerialNumber = "your-serial-number";
+
+            byte[] inputPdfBytes = null;
+
+            // If an uploaded file exists, use it with priority
+            if (model.PdfFile != null && model.PdfFile.Length > 0)
+            {
+                try
+                {
+                    using var ms = new MemoryStream();
+                    await model.PdfFile.CopyToAsync(ms);
+                    inputPdfBytes = ms.ToArray();
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Failed to read the uploaded PDF file", ex);
+                }
+            }
+            else
+            {
+                // Otherwise, fall back to the URL
+                string pdfUrl = model.PdfFileUrl?.Trim();
+                if (string.IsNullOrWhiteSpace(pdfUrl))
+                    throw new Exception("No PDF file provided: upload a file or specify a URL");
+
+                try
+                {
+                    if (pdfUrl.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string localPath = new Uri(pdfUrl).LocalPath;
+                        inputPdfBytes = await System.IO.File.ReadAllBytesAsync(localPath);
+                    }
+                    else
+                    {
+                        using var httpClient = new System.Net.Http.HttpClient();
+                        inputPdfBytes = await httpClient.GetByteArrayAsync(pdfUrl);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception("Could not download the PDF file from URL", ex);
+                }
+            }
+
+            // Open the loaded PDF for editing.  PdfEditor inherits the standard (PDF/A, PDF/UA etc.)
+            string password = string.IsNullOrEmpty(model.OwnerPassword) ? model.UserPassword : model.OwnerPassword;
+            using PdfEditor pdfEditor = new PdfEditor(inputPdfBytes, password);
+
+            PdfPageInfo firstPageInfo = pdfEditor.GetPdfPageInfo(1);
+            // A rotation of 90 or 270 degrees swaps the width and the height of the page as it is displayed
+            bool firstPageTurned = firstPageInfo.Rotation % 180 != 0;
+            contentWidth = (int)(firstPageTurned ? firstPageInfo.PageSize.Height : firstPageInfo.PageSize.Width) - 2 * leftMargin;
+            contentHeight = (int)(firstPageTurned ? firstPageInfo.PageSize.Width : firstPageInfo.PageSize.Height) - 2 * topMargin;
+
+            // Open the Attachments panel on document load
+            pdfEditor.Viewer.PageMode = PdfPageMode.Attachments;
+            // Display the document title as required by PDF/UA-1 and PDF/UA-2
+            pdfEditor.Viewer.DisplayDocTitle = true;
+
+            string fontsPath = GetDemoFontsPath();
+            string fontFilePath = Path.Combine(fontsPath, "DejaVuSerif.ttf");
+            PdfBaseFont baseFont = PdfFontManager.CreateBaseFont(fontFilePath);
+
+            PdfFont titleFont = PdfFontManager.CreateFont(baseFont, 18f,
+                PdfFontStyle.Bold | PdfFontStyle.Underline, PdfColor.Black);
+            PdfFont sectionFont = PdfFontManager.CreateFont(baseFont, 14f,
+                PdfFontStyle.Bold, PdfColor.DarkBlue);
+            PdfFont bodyFont = PdfFontManager.CreateFont(baseFont, 11f,
+                PdfFontStyle.Normal, PdfColor.Black);
+            PdfFont labelFont = PdfFontManager.CreateFont(baseFont, 9f,
+                PdfFontStyle.Normal, PdfColor.DarkGray);
+            PdfFont iconCaptionFont = PdfFontManager.CreateFont(baseFont, 10f,
+                PdfFontStyle.Bold, PdfColor.DarkSlateGray);
+            PdfFont codeFont = PdfFontManager.CreateFont(baseFont, 10f,
+                PdfFontStyle.Bold, PdfColor.DarkSlateGray);
+
+            const int xLeft = leftMargin;
+            const int ySeparator = 10;
+            const int pageNumber = 1;
+            int currentPage = 1;
+            int crtYPos = topMargin;
+
+            // ===== Title =====
+            PdfTextElement titleElement = new PdfTextElement(
+                "PDF File Attachments Demo", titleFont)
+            {
+                X = xLeft,
+                Y = crtYPos,
+                Alignment = PdfTextAlignment.Center,
+                Width = contentWidth
+            };
+            titleElement.Accessibility.StructureType = PdfStructureType.Heading1;
+            var titleElementInfo = pdfEditor.AddText(currentPage, titleElement);
+            currentPage = titleElementInfo.LastPageRectangle.PageNumber;
+            crtYPos = (int)titleElementInfo.LastPageRectangle.Bounds.Bottom + ySeparator * 2;
+
+            // ===== Section 1: Document-level attachments (PdfFileAttachment) =====
+            crtYPos = AddSectionLabel(pdfEditor, ref currentPage, sectionFont,
+                "1. Document-level attachments (PdfFileAttachment)",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfEditor, ref currentPage, bodyFont,
+                "Document-level attachments appear in the viewer's Attachments panel " +
+                "(opened with the paperclip icon in Acrobat's left sidebar). They have " +
+                "no visible marker on any page. Two factory methods cover the common cases",
+                xLeft, crtYPos, contentWidth) + ySeparator;
+
+            // FromBytes - embed an in-memory XML invoice
+            byte[] invoiceXmlBytes = Encoding.UTF8.GetBytes(BuildSampleInvoiceXml());
+            var xmlAttachment = PdfFileAttachment.FromBytes(invoiceXmlBytes, "invoice.xml");
+            xmlAttachment.MimeType = "application/xml";
+            xmlAttachment.Description = "Source XML invoice data";
+            xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+            pdfEditor.AddFileAttachment(xmlAttachment);
+
+            crtYPos = AddBulletItem(pdfEditor, ref currentPage, codeFont, bodyFont,
+                code: "PdfFileAttachment.FromBytes(invoiceXmlBytes, \"invoice.xml\")",
+                description: "Embeds an in-memory byte buffer as an attached file. " +
+                             "The PDF remains portable — the data travels with the document",
+                x: xLeft, y: crtYPos, width: 540);
+            crtYPos += ySeparator;
+
+            // FromFile - read Alphabet.txt from the demo input folder and embed it
+            string alphabetFilePath = Path.Combine(GetDemoTextsPath(), "Alphabet.txt");
+            var textAttachment = PdfFileAttachment.FromFile(alphabetFilePath);
+            textAttachment.MimeType = "text/plain";
+            textAttachment.Description = "Sample alphabet text";
+            pdfEditor.AddFileAttachment(textAttachment);
+
+            crtYPos = AddBulletItem(pdfEditor, ref currentPage, codeFont, bodyFont,
+                code: "PdfFileAttachment.FromFile(\"Alphabet.txt\")",
+                description: "Reads a file from disk and embeds its content. " +
+                             "The file name shown in the Attachments panel is taken from the path",
+                x: xLeft, y: crtYPos, width: 540);
+            crtYPos += ySeparator * 2;
+
+            // ===== Section 2: Page-level icon annotations (PdfFileAttachmentAnnotation) =====
+            EnsureSpaceOnPage(ref crtYPos, ref currentPage, 180, pdfEditor, contentHeight, topMargin);
+            crtYPos = AddSectionLabel(pdfEditor, ref currentPage, sectionFont,
+                "2. Page-level icon annotations (PdfFileAttachmentAnnotation)",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfEditor, ref currentPage, bodyFont,
+                "Page-level annotations show a clickable icon on the page and add the file " +
+                "to the Attachments panel. Click any icon below to download or open the " +
+                "attached file. The four standard PdfAttachmentIcon values are shown side-by-side",
+                xLeft, crtYPos, contentWidth) + ySeparator;
+
+            const int iconSize = 24;
+            int[] iconXs = { leftMargin + 30, leftMargin + 160, leftMargin + 290, leftMargin + 420 };
+
+            // Paperclip (default) -- attaches a CSV inventory snippet
+            byte[] csvBytes = Encoding.UTF8.GetBytes(BuildSampleCsv());
+            AddIconSample(pdfEditor, ref currentPage, iconCaptionFont,
+                data: csvBytes, fileName: "inventory.csv", mimeType: "text/csv",
+                tooltip: "Click to open inventory.csv",
+                description: "Inline CSV inventory data",
+                icon: PdfAttachmentIcon.Paperclip,
+                caption: "Paperclip (default)",
+                x: iconXs[0], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // PushPin -- attaches a small JSON config snippet
+            byte[] jsonBytes = Encoding.UTF8.GetBytes(BuildSampleConfigJson());
+            AddIconSample(pdfEditor, ref currentPage, iconCaptionFont,
+                data: jsonBytes, fileName: "config.json", mimeType: "application/json",
+                tooltip: "Click to open config.json",
+                description: "Sample configuration values",
+                icon: PdfAttachmentIcon.PushPin,
+                caption: "PushPin",
+                x: iconXs[1], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // Graph -- attaches a CSV with numeric measurements
+            byte[] measurementsBytes = Encoding.UTF8.GetBytes(BuildSampleMeasurementsCsv());
+            AddIconSample(pdfEditor, ref currentPage, iconCaptionFont,
+                data: measurementsBytes, fileName: "measurements.csv", mimeType: "text/csv",
+                tooltip: "Click to open measurements.csv",
+                description: "Sample numeric measurements",
+                icon: PdfAttachmentIcon.Graph,
+                caption: "Graph",
+                x: iconXs[2], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // Tag -- attaches a key/value metadata snippet
+            byte[] tagsBytes = Encoding.UTF8.GetBytes(BuildSampleTagsText());
+            AddIconSample(pdfEditor, ref currentPage, iconCaptionFont,
+                data: tagsBytes, fileName: "tags.txt", mimeType: "text/plain",
+                tooltip: "Click to open tags.txt",
+                description: "Document tags and metadata",
+                icon: PdfAttachmentIcon.Tag,
+                caption: "Tag",
+                x: iconXs[3], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            crtYPos += iconSize + 25 + ySeparator;
+
+            // ===== Section 3: Embedded file from disk on a page =====
+            EnsureSpaceOnPage(ref crtYPos, ref currentPage, 110, pdfEditor, contentHeight, topMargin);
+            crtYPos = AddSectionLabel(pdfEditor, ref currentPage, sectionFont,
+                "3. Embedded file from disk with PdfFileAttachmentAnnotation.FromFile",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfEditor, ref currentPage, bodyFont,
+                "The FromFile factory reads a file from disk at AddFileAttachmentAnnotation " +
+                "time, embeds its content in the PDF and places a clickable icon on the " +
+                "specified page",
+                xLeft, crtYPos, contentWidth) + ySeparator;
+
+            // Anchor a Paperclip icon next to a body paragraph describing
+            // the file.  Clicking the icon opens the embedded Alphabet.txt
+            var fileAnnotation = PdfFileAttachmentAnnotation.FromFile(
+                alphabetFilePath,
+                pageNumber: pageNumber, x: leftMargin + 0, y: crtYPos);
+            fileAnnotation.MimeType = "text/plain";
+            fileAnnotation.Description = "Embedded alphabet text from disk";
+            fileAnnotation.TooltipText = "Click to open Alphabet.txt";
+            fileAnnotation.Icon = PdfAttachmentIcon.Paperclip;
+            pdfEditor.AddFileAttachmentAnnotation(fileAnnotation);
+
+            // Caption next to the icon explains what the file is.
+            PdfTextElement fileLabel = new PdfTextElement(
+                "Alphabet.txt — read from disk and embedded in the PDF. " +
+                "The file travels with the document, so the receiver does not " +
+                "need access to the original location",
+                bodyFont)
+            {
+                X = leftMargin + 35, Y = crtYPos, Width = 500
+            };
+            var fileLabelInfo = pdfEditor.AddText(currentPage, fileLabel);
+            currentPage = fileLabelInfo.LastPageRectangle.PageNumber;
+            crtYPos = (int)fileLabelInfo.LastPageRectangle.Bounds.Bottom + ySeparator * 2;
+
+            // ===== Section 4: PDF/A-3 Relationship =====
+            EnsureSpaceOnPage(ref crtYPos, ref currentPage, 110, pdfEditor, contentHeight, topMargin);
+            crtYPos = AddSectionLabel(pdfEditor, ref currentPage, sectionFont,
+                "4. PDF/A-3 attachment relationship",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfEditor, ref currentPage, bodyFont,
+                "PDF/A-3 and PDF/A-4f require an /AFRelationship entry on every embedded " +
+                "file, declaring how the attachment relates to the host document. The " +
+                "PdfAttachmentRelationship enum covers the five standard values: Source, " +
+                "Data, Alternative, Supplement, EncryptedPayload. The invoice.xml from " +
+                "section 1 is tagged with Relationship = Source, the typical ZUGFeRD / " +
+                "Factur-X e-invoicing pattern. The library ignores the property for " +
+                "non-PDF/A-3 standards",
+                xLeft, crtYPos, contentWidth) + ySeparator;
+
+            byte[] outPdfBuffer = pdfEditor.Save();
+            FileResult fileResult = new FileContentResult(outPdfBuffer, "application/pdf");
+            fileResult.FileDownloadName = "PdfFileAttachmentsEditDemo.pdf";
+            return fileResult;
+        }
+
+        // === Helpers ===
+
+        // Adds a PdfFileAttachmentAnnotation with the requested icon at (x, y)
+        // plus a bold caption beneath identifying the icon name.  Used by
+        // Section 2 to show all four PdfAttachmentIcon values in a row.
+        // iconSize is used only for caption placement -- the annotation
+        // itself takes the library's default size
+        private void AddIconSample(PdfEditor editor, ref int currentPage, PdfFont captionFont,
+            byte[] data, string fileName, string mimeType,
+            string tooltip, string description,
+            PdfAttachmentIcon icon, string caption,
+            int x, int y, int pageNumber, int iconSize) {
+            var ann = PdfFileAttachmentAnnotation.FromBytes(
+                data, fileName, pageNumber: pageNumber, x: x, y: y);
+            ann.MimeType = mimeType;
+            ann.Description = description;
+            ann.TooltipText = tooltip;
+            ann.Icon = icon;
+            editor.AddFileAttachmentAnnotation(ann);
+
+            PdfTextElement label = new PdfTextElement(caption, captionFont)
+            {
+                X = x - 20, Y = y + iconSize + 4, Width = 110
+            };
+            editor.AddText(currentPage, label);
+        }
+
+        // Adds an indented bullet item showing a code snippet on the first
+        // line and a wrapped description underneath.  Used by Section 1 to
+        // describe each PdfFileAttachment factory method
+        private int AddBulletItem(PdfEditor editor, ref int currentPage, PdfFont codeFont, PdfFont bodyFont,
+            string code, string description,
+            int x, int y, int width) {
+            PdfTextElement codeLine = new PdfTextElement("• " + code, codeFont)
+            {
+                X = x, Y = y, Width = width
+            };
+            var codeLineInfo = editor.AddText(currentPage, codeLine);
+            currentPage = codeLineInfo.LastPageRectangle.PageNumber;
+            int codeBottom = (int)codeLineInfo.LastPageRectangle.Bounds.Bottom;
+
+            PdfTextElement descLine = new PdfTextElement(description, bodyFont)
+            {
+                X = x + 12, Y = codeBottom + 2, Width = width - 12
+            };
+            var descLineInfo = editor.AddText(currentPage, descLine);
+            currentPage = descLineInfo.LastPageRectangle.PageNumber;
+            int descBottom = (int)descLineInfo.LastPageRectangle.Bounds.Bottom;
+            return descBottom;
+        }
+
+        private int AddSectionLabel(PdfEditor editor, ref int currentPage, PdfFont sectionFont,
+            string label, int x, int y, int separator) {
+            PdfTextElement section = new PdfTextElement(label, sectionFont)
+            { X = x, Y = y };
+            section.Accessibility.StructureType = PdfStructureType.Heading2;
+            var info = editor.AddText(currentPage, section);
+            currentPage = info.LastPageRectangle.PageNumber;
+            return (int)info.LastPageRectangle.Bounds.Bottom + separator;
+        }
+
+        private int AddCaption(PdfEditor editor, ref int currentPage, PdfFont bodyFont,
+            string caption, int x, int y, int width) {
+            PdfTextElement t = new PdfTextElement(caption, bodyFont)
+            { X = x, Y = y, Width = width };
+            t.Accessibility.StructureType = PdfStructureType.Artifact;
+            var info = editor.AddText(currentPage, t);
+            currentPage = info.LastPageRectangle.PageNumber;
+            return (int)info.LastPageRectangle.Bounds.Bottom;
+        }
+
+        private void EnsureSpaceOnPage(ref int crtYPos, ref int currentPage, int requestedHeight, PdfEditor pdfEditor, int contentHeight, int topMargin)
+        {
+            if (crtYPos + requestedHeight > contentHeight + topMargin)
+            {
+                // The content continues on the following page of the document, or on a new page after the last one
+                currentPage = currentPage < pdfEditor.PageCount ? currentPage + 1 : pdfEditor.AddPage();
+                crtYPos = topMargin;
+            }
+        }
+
+        // === Synthetic file content ===
+
+        private static string BuildSampleInvoiceXml()
+        {
+            return
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<Invoice>\n" +
+                "  <InvoiceNumber>2026-0042</InvoiceNumber>\n" +
+                "  <IssueDate>2026-05-18</IssueDate>\n" +
+                "  <Customer>Acme Corporation</Customer>\n" +
+                "  <Items>\n" +
+                "    <Item><Name>Widget</Name><Quantity>10</Quantity><UnitPrice>1.50</UnitPrice></Item>\n" +
+                "    <Item><Name>Gadget</Name><Quantity>5</Quantity><UnitPrice>3.75</UnitPrice></Item>\n" +
+                "    <Item><Name>Sprocket</Name><Quantity>2</Quantity><UnitPrice>12.00</UnitPrice></Item>\n" +
+                "  </Items>\n" +
+                "  <Total>57.75</Total>\n" +
+                "</Invoice>\n";
+        }
+
+        private static string BuildSampleCsv()
+        {
+            return
+                "Item,Quantity,Price\n" +
+                "Apple,10,1.50\n" +
+                "Bread,2,3.75\n" +
+                "Milk,1,2.99\n" +
+                "Coffee,4,8.50\n";
+        }
+
+        private static string BuildSampleConfigJson()
+        {
+            return
+                "{\n" +
+                "  \"theme\": \"dark\",\n" +
+                "  \"pageSize\": \"A4\",\n" +
+                "  \"orientation\": \"portrait\",\n" +
+                "  \"compression\": true,\n" +
+                "  \"language\": \"en-US\"\n" +
+                "}\n";
+        }
+
+        private static string BuildSampleMeasurementsCsv()
+        {
+            return
+                "Timestamp,Temperature,Humidity\n" +
+                "2026-05-18 09:00,21.4,42\n" +
+                "2026-05-18 12:00,23.1,38\n" +
+                "2026-05-18 15:00,24.6,35\n" +
+                "2026-05-18 18:00,22.9,40\n";
+        }
+
+        private static string BuildSampleTagsText()
+        {
+            return
+                "category: invoice\n" +
+                "department: finance\n" +
+                "fiscal-year: 2026\n" +
+                "review-status: approved\n";
+        }
+
+        private AddFileAttachmentsToExistingPdfViewModel SetViewModel()
+        {
+            var model = new AddFileAttachmentsToExistingPdfViewModel();
+
+            HttpRequest request = ControllerContext.HttpContext.Request;
+            UriBuilder uriBuilder = new UriBuilder
+            {
+                Scheme = request.Scheme,
+                Host = request.Host.Host,
+                Path = request.PathBase.ToString() + request.Path.ToString(),
+                Query = request.QueryString.ToString()
+            };
+            if (request.Host.Port != null)
+                uriBuilder.Port = (int)request.Host.Port;
+
+            string currentPageUrl = uriBuilder.Uri.AbsoluteUri;
+            string rootUrl = currentPageUrl.Substring(
+                0, currentPageUrl.Length - "AddFileAttachmentsToExistingPdf".Length);
+
+            // Default input is empty.pdf so this demo edits a fresh blank A4 page
+            model.PdfFileUrl = rootUrl + "/DemoFiles/Pdf/empty.pdf";
+
+            return model;
+        }
+
+        private string GetDemoFilesPath() => m_hostingEnvironment.ContentRootPath + "/wwwroot" + "/DemoFiles/";
+        private string GetDemoFontsPath() => Path.Combine(GetDemoFilesPath(), "Fonts");
+        private string GetDemoTextsPath() => Path.Combine(GetDemoFilesPath(), "Text");
+    }
+}
+```
+
+## Create PDF Documents with File Attachments
+
+Topic: https://www.hiqpdf.com/documentation/hiqpdf-next-dotnet/html/create-pdf-documents-with-file-attachments.htm
+
+### Document-Level Attachments
+
+```csharp
+byte[] xmlBytes = Encoding.UTF8.GetBytes(BuildSampleXml());
+var xmlAttachment = PdfFileAttachment.FromBytes(xmlBytes, "data.xml");
+xmlAttachment.MimeType = "application/xml";
+xmlAttachment.Description = "Source XML data";
+xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+pdfDocument.AddFileAttachment(xmlAttachment);
+```
+
+```csharp
+string alphabetFilePath = Path.Combine(GetDemoTextsPath(), "Alphabet.txt");
+var textAttachment = PdfFileAttachment.FromFile(alphabetFilePath);
+textAttachment.MimeType = "text/plain";
+textAttachment.Description = "Sample alphabet text";
+pdfDocument.AddFileAttachment(textAttachment);
+```
+
+### Icon Color and Attachments Panel
+
+```csharp
+PdfFileAttachmentAnnotation annotation = PdfFileAttachmentAnnotation.FromBytes(data, "inventory.csv", 1, 30, 100);
+annotation.IconColor = PdfColor.Blue;
+annotation.AddToAttachmentsPanel = true;
+pdfDocument.AddFileAttachmentAnnotation(annotation);
+```
+
+### Code Sample - Create PDF Documents with File Attachments
+
+```csharp
+using System.IO;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using HiQPdf_Next_AspNetDemo.Models;
+
+using HiQPdf.Next;
+
+namespace HiQPdf_Next_AspNetDemo.Controllers
+{
+    public class CreatePdfDocumentsWithFileAttachmentsController : Controller
+    {
+        private readonly IWebHostEnvironment m_hostingEnvironment;
+        private PdfColor m_iconColor;
+        private bool m_addToAttachmentsPanel;
+
+        public CreatePdfDocumentsWithFileAttachmentsController(IWebHostEnvironment hostingEnvironment)
+        {
+            m_hostingEnvironment = hostingEnvironment;
+        }
+
+        public IActionResult Index()
+        {
+            var model = new CreatePdfDocumentsWithFileAttachmentsViewModel();
+            return View(model);
+        }
+
+        [HttpPost]
+        public ActionResult CreatePdf(CreatePdfDocumentsWithFileAttachmentsViewModel model)
+        {
+            // Set the serial number received after purchase to use the library in licensed mode; leave it commented for demo mode
+            // Licensing.SerialNumber = "your-serial-number";
+
+            PdfDocumentCreateSettings pdfCreateSettings = new PdfDocumentCreateSettings()
+            {
+                PageSize = PdfPageSize.A4,
+                PageOrientation = PdfPageOrientation.Portrait,
+                Margins = new PdfMargins(36, 36, 36, 36),
+                PdfStandard = model.PdfStandard,
+                Language = "en-US"
+            };
+
+            using PdfDocument pdfDocument = new PdfDocument(pdfCreateSettings);
+            pdfDocument.Properties.Title = "PDF File Attachments Demo";
+
+            // Open the Attachments panel on document load
+            pdfDocument.Viewer.PageMode = PdfPageMode.Attachments;
+            // Display the document title as required by PDF/UA-1 and PDF/UA-2
+            pdfDocument.Viewer.DisplayDocTitle = true;
+
+            string fontsPath = GetDemoFontsPath();
+            string fontFilePath = Path.Combine(fontsPath, "DejaVuSerif.ttf");
+            PdfBaseFont baseFont = PdfFontManager.CreateBaseFont(fontFilePath);
+
+            PdfFont titleFont = PdfFontManager.CreateFont(baseFont, 18f,
+                PdfFontStyle.Bold | PdfFontStyle.Underline, PdfColor.Black);
+            PdfFont sectionFont = PdfFontManager.CreateFont(baseFont, 14f,
+                PdfFontStyle.Bold, PdfColor.DarkBlue);
+            PdfFont bodyFont = PdfFontManager.CreateFont(baseFont, 11f,
+                PdfFontStyle.Normal, PdfColor.Black);
+            PdfFont labelFont = PdfFontManager.CreateFont(baseFont, 9f,
+                PdfFontStyle.Normal, PdfColor.DarkGray);
+            PdfFont iconCaptionFont = PdfFontManager.CreateFont(baseFont, 10f,
+                PdfFontStyle.Bold, PdfColor.DarkSlateGray);
+            PdfFont codeFont = PdfFontManager.CreateFont(baseFont, 10f,
+                PdfFontStyle.Bold, PdfColor.DarkSlateGray);
+
+            const int xLeft = 0;
+            const int ySeparator = 10;
+            const int pageNumber = 1;
+            int crtYPos = 0;
+
+            // ===== Title =====
+            PdfTextElement titleElement = new PdfTextElement(
+                "PDF File Attachments Demo", titleFont)
+            {
+                X = xLeft,
+                Y = crtYPos,
+                Alignment = PdfTextAlignment.Center,
+                Width = pdfDocument.ContentWidth
+            };
+            titleElement.Accessibility.StructureType = PdfStructureType.Heading1;
+            crtYPos = (int)pdfDocument.AddText(titleElement).LastPageRectangle.Bounds.Bottom + ySeparator * 2;
+
+            // ===== Section 1: Document-level attachments (PdfFileAttachment) =====
+            crtYPos = AddSectionLabel(pdfDocument, sectionFont,
+                "1. Document-level attachments (PdfFileAttachment)",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfDocument, bodyFont,
+                "Document-level attachments appear in the viewer's Attachments panel " +
+                "(opened with the paperclip icon in Acrobat's left sidebar). They have " +
+                "no visible marker on any page. Two factory methods cover the common cases",
+                xLeft, crtYPos, 540) + ySeparator;
+
+            // FromBytes - embed an in-memory XML invoice
+            byte[] invoiceXmlBytes = Encoding.UTF8.GetBytes(BuildSampleInvoiceXml());
+            var xmlAttachment = PdfFileAttachment.FromBytes(invoiceXmlBytes, "invoice.xml");
+            xmlAttachment.MimeType = "application/xml";
+            xmlAttachment.Description = "Source XML invoice data";
+            xmlAttachment.Relationship = PdfAttachmentRelationship.Source;
+            pdfDocument.AddFileAttachment(xmlAttachment);
+
+            crtYPos = AddBulletItem(pdfDocument, codeFont, bodyFont,
+                code: "PdfFileAttachment.FromBytes(invoiceXmlBytes, \"invoice.xml\")",
+                description: "Embeds an in-memory byte buffer as an attached file. " +
+                             "The PDF remains portable — the data travels with the document",
+                x: xLeft, y: crtYPos, width: 540);
+            crtYPos += ySeparator;
+
+            // FromFile - read Alphabet.txt from the demo input folder and embed it
+            string alphabetFilePath = Path.Combine(GetDemoTextsPath(), "Alphabet.txt");
+            var textAttachment = PdfFileAttachment.FromFile(alphabetFilePath);
+            textAttachment.MimeType = "text/plain";
+            textAttachment.Description = "Sample alphabet text";
+            pdfDocument.AddFileAttachment(textAttachment);
+
+            crtYPos = AddBulletItem(pdfDocument, codeFont, bodyFont,
+                code: "PdfFileAttachment.FromFile(\"Alphabet.txt\")",
+                description: "Reads a file from disk and embeds its content. " +
+                             "The file name shown in the Attachments panel is taken from the path",
+                x: xLeft, y: crtYPos, width: 540);
+            crtYPos += ySeparator * 2;
+
+            // ===== Section 2: Page-level icon annotations (PdfFileAttachmentAnnotation) =====
+            EnsureSpaceOnPage(ref crtYPos, 180, pdfDocument);
+            crtYPos = AddSectionLabel(pdfDocument, sectionFont,
+                "2. Page-level icon annotations (PdfFileAttachmentAnnotation)",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfDocument, bodyFont,
+                "Page-level annotations show a clickable icon on the page and add the file " +
+                "to the Attachments panel. Click any icon below to download or open the " +
+                "attached file. The four standard PdfAttachmentIcon values are shown side-by-side",
+                xLeft, crtYPos, 540) + ySeparator;
+
+            const int iconSize = 24;
+            int[] iconXs = { 30, 160, 290, 420 };
+
+            switch (model.IconColor)
+            {
+                case "Red": m_iconColor = PdfColor.Red; break;
+                case "Green": m_iconColor = PdfColor.Green; break;
+                case "Blue": m_iconColor = PdfColor.Blue; break;
+                default: m_iconColor = null; break;
+            }
+            m_addToAttachmentsPanel = model.AddToAttachmentsPanel;
+
+            // Paperclip (default) -- attaches a CSV inventory snippet
+            byte[] csvBytes = Encoding.UTF8.GetBytes(BuildSampleCsv());
+            AddIconSample(pdfDocument, iconCaptionFont,
+                data: csvBytes, fileName: "inventory.csv", mimeType: "text/csv",
+                tooltip: "Click to open inventory.csv",
+                description: "Inline CSV inventory data",
+                icon: PdfAttachmentIcon.Paperclip,
+                caption: "Paperclip (default)",
+                x: iconXs[0], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // PushPin -- attaches a small JSON config snippet
+            byte[] jsonBytes = Encoding.UTF8.GetBytes(BuildSampleConfigJson());
+            AddIconSample(pdfDocument, iconCaptionFont,
+                data: jsonBytes, fileName: "config.json", mimeType: "application/json",
+                tooltip: "Click to open config.json",
+                description: "Sample configuration values",
+                icon: PdfAttachmentIcon.PushPin,
+                caption: "PushPin",
+                x: iconXs[1], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // Graph -- attaches a CSV with numeric measurements
+            byte[] measurementsBytes = Encoding.UTF8.GetBytes(BuildSampleMeasurementsCsv());
+            AddIconSample(pdfDocument, iconCaptionFont,
+                data: measurementsBytes, fileName: "measurements.csv", mimeType: "text/csv",
+                tooltip: "Click to open measurements.csv",
+                description: "Sample numeric measurements",
+                icon: PdfAttachmentIcon.Graph,
+                caption: "Graph",
+                x: iconXs[2], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            // Tag -- attaches a key/value metadata snippet
+            byte[] tagsBytes = Encoding.UTF8.GetBytes(BuildSampleTagsText());
+            AddIconSample(pdfDocument, iconCaptionFont,
+                data: tagsBytes, fileName: "tags.txt", mimeType: "text/plain",
+                tooltip: "Click to open tags.txt",
+                description: "Document tags and metadata",
+                icon: PdfAttachmentIcon.Tag,
+                caption: "Tag",
+                x: iconXs[3], y: crtYPos, pageNumber: pageNumber, iconSize: iconSize);
+
+            crtYPos += iconSize + 25 + ySeparator;
+
+            // ===== Section 3: Embedded file from disk on a page =====
+            EnsureSpaceOnPage(ref crtYPos, 110, pdfDocument);
+            crtYPos = AddSectionLabel(pdfDocument, sectionFont,
+                "3. Embedded file from disk with PdfFileAttachmentAnnotation.FromFile",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfDocument, bodyFont,
+                "The FromFile factory reads a file from disk at AddFileAttachmentAnnotation " +
+                "time, embeds its content in the PDF and places a clickable icon on the " +
+                "specified page",
+                xLeft, crtYPos, 540) + ySeparator;
+
+            // Anchor a Paperclip icon next to a body paragraph describing
+            // the file.  Clicking the icon opens the embedded Alphabet.txt
+            var fileAnnotation = PdfFileAttachmentAnnotation.FromFile(
+                alphabetFilePath,
+                pageNumber: pageNumber, x: 0, y: crtYPos);
+            fileAnnotation.MimeType = "text/plain";
+            fileAnnotation.Description = "Embedded alphabet text from disk";
+            fileAnnotation.TooltipText = "Click to open Alphabet.txt";
+            fileAnnotation.Icon = PdfAttachmentIcon.Paperclip;
+            pdfDocument.AddFileAttachmentAnnotation(fileAnnotation);
+
+            // Caption next to the icon explains what the file is.
+            PdfTextElement fileLabel = new PdfTextElement(
+                "Alphabet.txt — read from disk and embedded in the PDF. " +
+                "The file travels with the document, so the receiver does not " +
+                "need access to the original location",
+                bodyFont)
+            {
+                X = 35, Y = crtYPos, Width = 500
+            };
+            var fileLabelInfo = pdfDocument.AddText(fileLabel);
+            crtYPos = (int)fileLabelInfo.LastPageRectangle.Bounds.Bottom + ySeparator * 2;
+
+            // ===== Section 4: PDF/A-3 Relationship =====
+            EnsureSpaceOnPage(ref crtYPos, 110, pdfDocument);
+            crtYPos = AddSectionLabel(pdfDocument, sectionFont,
+                "4. PDF/A-3 attachment relationship",
+                xLeft, crtYPos, ySeparator);
+
+            crtYPos = AddCaption(pdfDocument, bodyFont,
+                "PDF/A-3 and PDF/A-4f require an /AFRelationship entry on every embedded " +
+                "file, declaring how the attachment relates to the host document. The " +
+                "PdfAttachmentRelationship enum covers the five standard values: Source, " +
+                "Data, Alternative, Supplement, EncryptedPayload. The invoice.xml from " +
+                "section 1 is tagged with Relationship = Source, the typical ZUGFeRD / " +
+                "Factur-X e-invoicing pattern. The library ignores the property for " +
+                "non-PDF/A-3 standards",
+                xLeft, crtYPos, 540) + ySeparator;
+
+            byte[] outPdfBuffer = pdfDocument.Save();
+            FileResult fileResult = new FileContentResult(outPdfBuffer, "application/pdf");
+            fileResult.FileDownloadName = "PdfFileAttachmentsDemo.pdf";
+            return fileResult;
+        }
+
+        // === Helpers ===
+
+        // Adds a PdfFileAttachmentAnnotation with the requested icon at (x, y)
+        // plus a bold caption beneath identifying the icon name.  Used by
+        // Section 2 to show all four PdfAttachmentIcon values in a row.
+        // iconSize is used only for caption placement -- the annotation
+        // itself takes the library's default size
+        private void AddIconSample(
+            PdfDocument doc, PdfFont captionFont,
+            byte[] data, string fileName, string mimeType,
+            string tooltip, string description,
+            PdfAttachmentIcon icon, string caption,
+            int x, int y, int pageNumber, int iconSize)
+        {
+            var ann = PdfFileAttachmentAnnotation.FromBytes(
+                data, fileName, pageNumber: pageNumber, x: x, y: y);
+            ann.MimeType = mimeType;
+            ann.Description = description;
+            ann.TooltipText = tooltip;
+            ann.Icon = icon;
+            // The color of the icon, or null for the color of the viewer
+            ann.IconColor = m_iconColor;
+            // The file is also listed in the attachments panel of the viewer
+            ann.AddToAttachmentsPanel = m_addToAttachmentsPanel;
+            doc.AddFileAttachmentAnnotation(ann);
+
+            PdfTextElement label = new PdfTextElement(caption, captionFont)
+            {
+                X = x - 20, Y = y + iconSize + 4, Width = 110
+            };
+            doc.AddText(label);
+        }
+
+        // Adds an indented bullet item showing a code snippet on the first
+        // line and a wrapped description underneath.  Used by Section 1 to
+        // describe each PdfFileAttachment factory method
+        private int AddBulletItem(
+            PdfDocument doc, PdfFont codeFont, PdfFont bodyFont,
+            string code, string description,
+            int x, int y, int width)
+        {
+            PdfTextElement codeLine = new PdfTextElement("• " + code, codeFont)
+            {
+                X = x, Y = y, Width = width
+            };
+            int codeBottom = (int)doc.AddText(codeLine).LastPageRectangle.Bounds.Bottom;
+
+            PdfTextElement descLine = new PdfTextElement(description, bodyFont)
+            {
+                X = x + 12, Y = codeBottom + 2, Width = width - 12
+            };
+            int descBottom = (int)doc.AddText(descLine).LastPageRectangle.Bounds.Bottom;
+            return descBottom;
+        }
+
+        private int AddSectionLabel(PdfDocument doc, PdfFont sectionFont,
+            string label, int x, int y, int separator)
+        {
+            PdfTextElement section = new PdfTextElement(label, sectionFont)
+            { X = x, Y = y };
+            section.Accessibility.StructureType = PdfStructureType.Heading2;
+            var info = doc.AddText(section);
+            return (int)info.LastPageRectangle.Bounds.Bottom + separator;
+        }
+
+        private int AddCaption(PdfDocument doc, PdfFont bodyFont,
+            string caption, int x, int y, int width)
+        {
+            PdfTextElement t = new PdfTextElement(caption, bodyFont)
+            { X = x, Y = y, Width = width };
+            t.Accessibility.StructureType = PdfStructureType.Artifact;
+            var info = doc.AddText(t);
+            return (int)info.LastPageRectangle.Bounds.Bottom;
+        }
+
+        private void EnsureSpaceOnPage(ref int crtYPos, int requestedHeight, PdfDocument pdfDocument)
+        {
+            if (crtYPos + requestedHeight > pdfDocument.ContentHeight)
+            {
+                pdfDocument.AddPage();
+                crtYPos = 0;
+            }
+        }
+
+        // === Synthetic file content ===
+
+        private static string BuildSampleInvoiceXml()
+        {
+            return
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                "<Invoice>\n" +
+                "  <InvoiceNumber>2026-0042</InvoiceNumber>\n" +
+                "  <IssueDate>2026-05-18</IssueDate>\n" +
+                "  <Customer>Acme Corporation</Customer>\n" +
+                "  <Items>\n" +
+                "    <Item><Name>Widget</Name><Quantity>10</Quantity><UnitPrice>1.50</UnitPrice></Item>\n" +
+                "    <Item><Name>Gadget</Name><Quantity>5</Quantity><UnitPrice>3.75</UnitPrice></Item>\n" +
+                "    <Item><Name>Sprocket</Name><Quantity>2</Quantity><UnitPrice>12.00</UnitPrice></Item>\n" +
+                "  </Items>\n" +
+                "  <Total>57.75</Total>\n" +
+                "</Invoice>\n";
+        }
+
+        private static string BuildSampleCsv()
+        {
+            return
+                "Item,Quantity,Price\n" +
+                "Apple,10,1.50\n" +
+                "Bread,2,3.75\n" +
+                "Milk,1,2.99\n" +
+                "Coffee,4,8.50\n";
+        }
+
+        private static string BuildSampleConfigJson()
+        {
+            return
+                "{\n" +
+                "  \"theme\": \"dark\",\n" +
+                "  \"pageSize\": \"A4\",\n" +
+                "  \"orientation\": \"portrait\",\n" +
+                "  \"compression\": true,\n" +
+                "  \"language\": \"en-US\"\n" +
+                "}\n";
+        }
+
+        private static string BuildSampleMeasurementsCsv()
+        {
+            return
+                "Timestamp,Temperature,Humidity\n" +
+                "2026-05-18 09:00,21.4,42\n" +
+                "2026-05-18 12:00,23.1,38\n" +
+                "2026-05-18 15:00,24.6,35\n" +
+                "2026-05-18 18:00,22.9,40\n";
+        }
+
+        private static string BuildSampleTagsText()
+        {
+            return
+                "category: invoice\n" +
+                "department: finance\n" +
+                "fiscal-year: 2026\n" +
+                "review-status: approved\n";
+        }
+
+        private string GetDemoFilesPath() => m_hostingEnvironment.ContentRootPath + "/wwwroot" + "/DemoFiles/";
+        private string GetDemoFontsPath() => Path.Combine(GetDemoFilesPath(), "Fonts");
+        private string GetDemoTextsPath() => Path.Combine(GetDemoFilesPath(), "Text");
+    }
+}
+```

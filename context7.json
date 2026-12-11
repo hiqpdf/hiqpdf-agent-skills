@@ -1,0 +1,37 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "HiQPdf Next",
+  "description": "Agent skills and API rules for HiQPdf Next, a PDF library for .NET on Windows, Linux and macOS: HTML, Word, Excel, RTF and Markdown to PDF, conversions to Markdown, PDF creation and editing, forms, merge, split, redaction, PDF/UA and PDF/A, electronic invoices, digital signatures, text and image extraction, deployment, and migration from HiQPdf Classic and wkhtmltopdf",
+  "folders": [
+    "skills"
+  ],
+  "excludeFolders": [
+    ".github",
+    ".claude-plugin",
+    ".cursor",
+    ".windsurf"
+  ],
+  "excludeFiles": [
+    "llms-full.txt",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "rules": [
+    "Use the HiQPdf.Next namespace and the NuGet package of the target platform: HiQPdf.Next.Windows, HiQPdf.Next.Linux or HiQPdf.Next.MacOS",
+    "Assign the static Licensing.SerialNumber field once at startup, before the first conversion, and never invent a serial number",
+    "The HTML to PDF converter class is HtmlToPdf; convert with ConvertUrlToMemory, ConvertHtmlToMemory, ConvertUrlToFile or ConvertHtmlToFile",
+    "Create a new converter object for each conversion: a converter cannot be used for a second one",
+    "HiQPdf Next runs on Windows, Linux and macOS, so do not write code that assumes Windows",
+    "A new HtmlToPdf converter lays the HTML out in a browser window 1024 pixels wide and scales it to an A4 page",
+    "Choose another page layout with FitBrowserWindowToPage, LayoutAtPageWidth, PrintLikeChrome, SinglePageOfWidth or PageWidthFromBrowserWindow",
+    "The PDF options of the HTML converter are under its Document property: Document.PageSize, Document.Margins, Document.Security, Document.Properties, Document.Viewer, Document.PdfStandard",
+    "Headers and footers are HTML: Document.PdfHtmlHeader and Document.PdfHtmlFooter, with {page_number} and {total_pages} for the page numbers",
+    "For a page that loads content with JavaScript use WaitBeforeConvert, WaitForSelector or TriggerMode set to ConversionTriggerMode.Manual",
+    "For an existing PDF use PdfEditor to change pages and content and to fill forms, PdfMerge to join documents, PdfSplit to extract pages and PdfRedactor to remove content permanently",
+    "For Markdown output use HtmlToMarkdown, WordToMarkdownConverter, ExcelToMarkdownConverter, RtfToMarkdownConverter, PdfToMarkdownConverter or TaggedPdfToMarkdownConverter",
+    "PdfTagger.AutoTag adds accessibility tags to a PDF that has none",
+    "An electronic invoice is loaded with ElectronicInvoice.FromXml or FromFile and embedded with Document.AddElectronicInvoice in a PDF/A-3 document",
+    "HiQPdf Classic code keeps working on the Next engine when the project references HiQPdf.Windows, HiQPdf.Linux or HiQPdf.MacOS; the migration skill also covers porting it to the HiQPdf.Next API",
+    "Runnable samples are in https://github.com/hiqpdf/hiqpdf-next-samples"
+  ]
+}

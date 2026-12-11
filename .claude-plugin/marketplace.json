@@ -1,0 +1,11 @@
+{
+  "name": "hiqpdf",
+  "owner": { "name": "HiQPdf Software", "url": "https://www.hiqpdf.com" },
+  "plugins": [
+    {
+      "name": "hiqpdf-next",
+      "source": "./",
+      "description": "The HiQPdf Next skills for .NET: HTML to PDF with page setup, headers and footers; Word, Excel, RTF and Markdown to PDF; conversions to Markdown; PDF creation, editing, forms, merge, split and redaction; PDF/UA, PDF/A and accessibility tagging; electronic invoices; passwords and PAdES signatures; text and image extraction; deployment to Docker and to cloud services; migration from HiQPdf Classic and from wkhtmltopdf."
+    }
+  ]
+}

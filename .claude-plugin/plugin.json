@@ -1,0 +1,9 @@
+{
+  "name": "hiqpdf-next",
+  "description": "Skills for .NET code that uses HiQPdf Next: HTML and Office documents to PDF, PDF creation, editing, signing and reading, deployment, and the migration from HiQPdf Classic and from wkhtmltopdf.",
+  "version": "1.0.0",
+  "author": { "name": "HiQPdf Software", "url": "https://www.hiqpdf.com" },
+  "homepage": "https://github.com/hiqpdf/hiqpdf-agent-skills",
+  "license": "MIT",
+  "keywords": ["hiqpdf", "pdf", "html-to-pdf", "dotnet", "csharp", "aspnet-core", "word-to-pdf", "excel-to-pdf", "markdown", "pdf-to-text", "pdf-ua", "pdf-a", "accessibility", "pdf-forms", "pdf-redaction", "digital-signature", "pades", "zugferd", "factur-x"]
+}
